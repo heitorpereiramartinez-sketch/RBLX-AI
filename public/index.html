@@ -8,6 +8,30 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <section class="auth-screen" id="authScreen" aria-labelledby="authTitle">
+    <div class="auth-glow"></div>
+    <div class="auth-card">
+      <a class="brand auth-brand" href="/" aria-label="RBLX AI início">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16l4 8-12 16L4 12l4-8Zm2.2 4L8.4 12 16 22.4 23.6 12l-1.8-4H10.2Z" fill="currentColor"/><path d="m12 12 4-3 4 3-4 5-4-5Z" fill="currentColor" opacity=".5"/></svg></span>
+        <span>RBLX<span class="brand-dot"> AI</span></span>
+      </a>
+      <div class="auth-kicker"><i></i> SEU COPILOTO DE ROBLOX</div>
+      <h1 id="authTitle">Entre para<br><span>criar sem limites.</span></h1>
+      <p class="auth-subtitle">Luau, ferramentas e testes para o seu projeto Roblox.</p>
+      <form id="authForm" class="auth-form">
+        <label for="authEmail">E-mail</label>
+        <input id="authEmail" name="email" type="email" autocomplete="email" placeholder="voce@exemplo.com" required>
+        <label for="authPassword">Senha <span>(mínimo 8 caracteres)</span></label>
+        <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="••••••••" required>
+        <div class="auth-message" id="authMessage" role="status"></div>
+        <button class="auth-submit" id="authSubmit" type="submit">Entrar <span>→</span></button>
+      </form>
+      <div class="auth-switch" id="authSwitch">Ainda não tem conta? <button type="button" id="authToggle">Criar conta</button></div>
+      <p class="auth-privacy">Sua chave de API fica no servidor e não é exibida no navegador.</p>
+    </div>
+    <div class="auth-foot">RBLX AI <span>·</span> FEITO PARA CRIADORES</div>
+  </section>
+
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="/" aria-label="RBLX AI início">
@@ -29,14 +53,14 @@
 
       <div class="sidebar-bottom">
         <div class="plan-card"><div class="plan-icon">✳</div><div><strong>Seu copiloto Luau</strong><p>Crie, teste e corrija<br>direto no Studio.</p></div></div>
-        <div class="profile"><div class="avatar">R</div><div class="profile-copy"><strong>Roblox Creator</strong><small>Plano local</small></div><button class="more-button" aria-label="Mais opções">···</button></div>
+        <div class="profile"><div class="avatar">R</div><div class="profile-copy"><strong>RBLX AI</strong><small id="profileEmail">Conta conectada</small></div></div>
       </div>
     </aside>
 
     <main class="main-panel">
       <header class="topbar">
         <div class="breadcrumbs"><span>Workspace</span><span class="crumb-sep">/</span><strong>Nova experiência</strong><span class="local-badge"><i></i> LOCAL</span></div>
-        <div class="top-actions"><button class="icon-button" id="helpButton" aria-label="Ajuda">?</button><button class="avatar tiny">R</button></div>
+        <div class="top-actions"><button class="icon-button" id="helpButton" aria-label="Ajuda">?</button><span class="user-email" id="userEmail"></span><button class="logout-button" id="logoutButton">Sair</button></div>
       </header>
 
       <section class="chat-layout">
@@ -64,7 +88,7 @@
     </main>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <dialog id="helpDialog" class="help-dialog"><button class="dialog-close" id="closeHelp" aria-label="Fechar">×</button><div class="dialog-kicker">COMEÇANDO</div><h2>Conecte seu Studio</h2><p>Abra o Roblox Studio, abra o painel Assistant e entre em <strong>Manage MCP Servers</strong>. Ative <strong>Enable Studio as MCP server</strong> e deixe um projeto aberto.</p><p>Depois clique em <strong>Roblox Studio</strong> na barra lateral. Para usar o chat, configure <code>MODEL_API_KEY</code> no arquivo <code>.env</code> do projeto.</p><button class="dialog-action" id="closeHelpAction">Entendi</button></dialog>
+  <dialog id="helpDialog" class="help-dialog"><button class="dialog-close" id="closeHelp" aria-label="Fechar">×</button><div class="dialog-kicker">COMEÇANDO</div><h2>Conecte seu Studio</h2><p>Abra o Roblox Studio, abra o painel Assistant e entre em <strong>Manage MCP Servers</strong>. Ative <strong>Enable Studio as MCP server</strong> e deixe um projeto aberto.</p><p>O login precisa de <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code>; o chat também precisa de <code>MODEL_API_KEY</code> no arquivo local <code>.env</code>.</p><button class="dialog-action" id="closeHelpAction">Entendi</button></dialog>
   <script src="/app.js" defer></script>
 </body>
 </html>

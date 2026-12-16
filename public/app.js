@@ -6,6 +6,7 @@ const sendButton = $('#sendButton');
 let history = [];
 let busy = false;
 let waitingApproval = false;
+let authMode = 'login';
 let toastTimer;
 
 function toast(message) {
@@ -141,11 +142,93 @@ async function refreshStatus() {
   try {
     const response = await fetch('/api/status');
     const status = await response.json();
-    if (!status.modelConfigured) $('#projectStatus').textContent = 'Configure a API no .env';
+    if (!status.authConfigured) $('#projectStatus').textContent = 'Configure o login no .env';
+    else if (!status.modelConfigured) $('#projectStatus').textContent = 'Configure a API no .env';
     else $('#projectStatus').textContent = status.connected ? 'Conectado ao Studio' : 'Pronto para conectar';
     $('#connectionDot').classList.toggle('online', Boolean(status.connected));
   } catch {}
 }
+
+function setAuthMode(mode) {
+  authMode = mode;
+  $('#authMessage').textContent = '';
+  $('#authMessage').className = 'auth-message';
+  $('#authTitle').innerHTML = mode === 'signup' ? 'Crie sua conta<br><span>e comece a construir.</span>' : 'Entre para<br><span>criar sem limites.</span>';
+  $('#authSubmit').innerHTML = mode === 'signup' ? 'Criar conta <span>→</span>' : 'Entrar <span>→</span>';
+  $('#authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  $('#authSwitch').innerHTML = mode === 'signup'
+    ? 'Já tem uma conta? <button type="button" id="authToggle">Entrar</button>'
+    : 'Ainda não tem conta? <button type="button" id="authToggle">Criar conta</button>';
+  $('#authToggle').addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
+}
+
+function revealSignedIn(user) {
+  $('#authScreen').classList.add('hidden');
+  $('#userEmail').textContent = user.email || '';
+  $('#profileEmail').textContent = user.email || 'Conta conectada';
+  refreshStatus();
+}
+
+async function initializeAuth() {
+  setAuthMode('login');
+  try {
+    const statusResponse = await fetch('/api/status');
+    const status = await statusResponse.json();
+    if (!status.authConfigured) {
+      $('#authMessage').textContent = 'O administrador precisa configurar Supabase no .env para ativar o login.';
+      $('#authMessage').classList.add('error');
+      return;
+    }
+    const response = await fetch('/api/auth/me');
+    if (response.ok) {
+      const data = await response.json();
+      revealSignedIn(data.user);
+    } else if (response.status >= 500) {
+      $('#authMessage').textContent = 'Falha ao validar a sessão. Confira as configurações do Supabase.';
+      $('#authMessage').classList.add('error');
+    }
+  } catch {
+    $('#authMessage').textContent = 'Não consegui falar com o servidor local. Inicie node server.mjs e recarregue.';
+    $('#authMessage').classList.add('error');
+  }
+}
+
+$('#authForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const email = $('#authEmail').value.trim();
+  const password = $('#authPassword').value;
+  const button = $('#authSubmit');
+  const message = $('#authMessage');
+  button.disabled = true;
+  message.textContent = authMode === 'signup' ? 'Criando sua conta…' : 'Entrando…';
+  message.className = 'auth-message';
+  try {
+    const result = await post(authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login', { email, password });
+    if (result.verificationRequired) {
+      setAuthMode('login');
+      message.textContent = result.message;
+      message.classList.add('success');
+    } else {
+      revealSignedIn(result.user || { email });
+    }
+  } catch (error) {
+    message.textContent = error.message;
+    message.classList.add('error');
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$('#logoutButton').addEventListener('click', async () => {
+  try { await post('/api/auth/logout'); } catch {}
+  history = [];
+  messagesEl.replaceChildren();
+  messagesEl.classList.remove('visible');
+  welcomeEl.classList.remove('hidden');
+  $('#authPassword').value = '';
+  $('#authScreen').classList.remove('hidden');
+  setAuthMode('login');
+});
 
 $('#chatForm').addEventListener('submit', event => { event.preventDefault(); submit(inputEl.value); });
 inputEl.addEventListener('input', resizeInput);
@@ -179,4 +262,5 @@ $('#newChat').addEventListener('click', () => {
 $('#helpButton').addEventListener('click', () => $('#helpDialog').showModal());
 $('#closeHelp').addEventListener('click', () => $('#helpDialog').close());
 $('#closeHelpAction').addEventListener('click', () => $('#helpDialog').close());
-refreshStatus();
+if (window.location.hash) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+initializeAuth();

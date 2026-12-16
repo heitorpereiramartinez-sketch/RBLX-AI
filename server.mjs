@@ -11,9 +11,14 @@ const PUBLIC = join(ROOT, 'public');
 loadEnv();
 
 const PORT = Number(process.env.PORT || 4173);
+const APP_ORIGIN = process.env.APP_ORIGIN || `http://127.0.0.1:${PORT}`;
 const MODEL_BASE_URL = (process.env.MODEL_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
 const MODEL_NAME = process.env.MODEL_NAME || 'gpt-4.1-mini';
 const MODEL_API_KEY = process.env.MODEL_API_KEY || '';
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
+const AUTH_COOKIE = 'rblx_ai_session';
+const SESSION_MAX_AGE = 60 * 60 * 24 * 7;
 const MAX_BODY = 1_000_000;
 const AUTO_TOOLS = new Set([
   'list_roblox_studios', 'list_place', 'get_studio_state', 'get_console_output',
@@ -26,6 +31,8 @@ let mcpError = '';
 let nextId = 1;
 const pending = new Map();
 const pendingActions = new Map();
+const sessions = new Map();
+const authAttempts = new Map();
 
 function loadEnv() {
   try {
@@ -40,6 +47,142 @@ function loadEnv() {
 function send(res, status, data) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(data));
+}
+
+function supabaseConfigured() {
+  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+}
+
+function getCookie(req, name) {
+  const cookies = req.headers.cookie || '';
+  for (const part of cookies.split(';')) {
+    const index = part.indexOf('=');
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === name) return decodeURIComponent(part.slice(index + 1).trim());
+  }
+  return '';
+}
+
+function cookieHeader(value, maxAge = SESSION_MAX_AGE) {
+  const secure = APP_ORIGIN.startsWith('https://') || process.env.SESSION_SECURE === 'true';
+  return `${AUTH_COOKIE}=${encodeURIComponent(value)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure ? '; Secure' : ''}`;
+}
+
+function checkOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try { return new URL(origin).origin === new URL(APP_ORIGIN).origin; } catch { return false; }
+}
+
+function allowAuthAttempt(req) {
+  const ip = req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const entry = authAttempts.get(ip) || { start: now, count: 0 };
+  if (now - entry.start > 15 * 60_000) { entry.start = now; entry.count = 0; }
+  entry.count += 1;
+  authAttempts.set(ip, entry);
+  return entry.count <= 15;
+}
+
+async function supabaseAuth(path, { method = 'GET', body, accessToken } = {}) {
+  if (!supabaseConfigured()) throw new Error('Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo .env antes de usar login.');
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+    method,
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      authorization: `Bearer ${accessToken || SUPABASE_ANON_KEY}`,
+      ...(body ? { 'content-type': 'application/json' } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || 'Não foi possível autenticar. Confira e-mail e senha.');
+  return data;
+}
+
+async function createSession(res, sessionData) {
+  if (!sessionData?.access_token || !sessionData?.refresh_token) return false;
+  const id = randomUUID();
+  const expiresIn = Number(sessionData.expires_in || 3600);
+  sessions.set(id, {
+    accessToken: sessionData.access_token,
+    refreshToken: sessionData.refresh_token,
+    expiresAt: Date.now() + expiresIn * 1000,
+  });
+  res.setHeader('set-cookie', cookieHeader(id));
+  return true;
+}
+
+async function getAuthenticatedUser(req) {
+  if (!supabaseConfigured()) return null;
+  const id = getCookie(req, AUTH_COOKIE);
+  if (!id) return null;
+  const session = sessions.get(id);
+  if (!session) return null;
+  if (session.expiresAt < Date.now() + 30_000) {
+    try {
+      const refreshed = await supabaseAuth('token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refreshToken } });
+      session.accessToken = refreshed.access_token;
+      session.refreshToken = refreshed.refresh_token;
+      session.expiresAt = Date.now() + Number(refreshed.expires_in || 3600) * 1000;
+    } catch {
+      sessions.delete(id);
+      return null;
+    }
+  }
+  try {
+    const user = await supabaseAuth('user', { accessToken: session.accessToken });
+    return { id, session, user };
+  } catch {
+    sessions.delete(id);
+    return null;
+  }
+}
+
+async function handleAuth(req, res, url) {
+  if (!checkOrigin(req)) return send(res, 403, { error: 'Origem da solicitação não autorizada.' });
+  if (req.method === 'POST' && !allowAuthAttempt(req)) return send(res, 429, { error: 'Muitas tentativas. Aguarde 15 minutos e tente novamente.' });
+
+  if (url.pathname === '/api/auth/me' && req.method === 'GET') {
+    try {
+      const auth = await getAuthenticatedUser(req);
+      return auth ? send(res, 200, { user: { id: auth.user.id, email: auth.user.email } }) : send(res, 401, { error: 'Faça login para continuar.' });
+    } catch (error) { return send(res, 503, { error: error.message }); }
+  }
+
+  if (url.pathname === '/api/auth/signup' && req.method === 'POST') {
+    try {
+      const { email, password } = await bodyJson(req);
+      if (typeof email !== 'string' || !/^\S+@\S+\.\S+$/.test(email) || typeof password !== 'string' || password.length < 8) {
+        return send(res, 400, { error: 'Informe um e-mail válido e uma senha com pelo menos 8 caracteres.' });
+      }
+      const data = await supabaseAuth(`signup?redirect_to=${encodeURIComponent(APP_ORIGIN)}`, { method: 'POST', body: { email: email.trim(), password } });
+      if (data.access_token && await createSession(res, data)) return send(res, 200, { signedIn: true, user: { email: data.user?.email || email.trim() } });
+      return send(res, 200, { verificationRequired: true, message: 'Conta criada. Confira seu e-mail e confirme o cadastro antes de entrar.' });
+    } catch (error) { return send(res, 400, { error: error.message }); }
+  }
+
+  if (url.pathname === '/api/auth/login' && req.method === 'POST') {
+    try {
+      const { email, password } = await bodyJson(req);
+      if (typeof email !== 'string' || typeof password !== 'string') return send(res, 400, { error: 'Informe e-mail e senha.' });
+      const data = await supabaseAuth('token?grant_type=password', { method: 'POST', body: { email: email.trim(), password } });
+      if (!await createSession(res, data)) return send(res, 401, { error: 'Não foi possível iniciar a sessão. Confira o e-mail.' });
+      return send(res, 200, { signedIn: true, user: { email: data.user?.email || email.trim() } });
+    } catch (error) { return send(res, 401, { error: error.message }); }
+  }
+
+  if (url.pathname === '/api/auth/logout' && req.method === 'POST') {
+    const auth = await getAuthenticatedUser(req);
+    if (auth) {
+      try { await supabaseAuth('logout', { method: 'POST', accessToken: auth.session.accessToken }); } catch {}
+      sessions.delete(auth.id);
+    }
+    res.setHeader('set-cookie', cookieHeader('', 0));
+    return send(res, 200, { signedOut: true });
+  }
+
+  return send(res, 404, { error: 'Rota de autenticação não encontrada.' });
 }
 
 async function bodyJson(req) {
@@ -133,10 +276,6 @@ function safeToolResult(result) {
   return JSON.stringify(result).slice(0, 20_000);
 }
 
-function getText(message) {
-  return (message?.content || []).map(item => item.text || '').filter(Boolean).join('\n');
-}
-
 async function callModel(messages, tools) {
   if (!MODEL_API_KEY) throw new Error('Configure MODEL_API_KEY no arquivo .env para ativar o chat com IA.');
   const response = await fetch(`${MODEL_BASE_URL}/chat/completions`, {
@@ -208,8 +347,11 @@ async function runAssistant(history, approvedAction = null) {
 
 async function handleApi(req, res, url) {
   if (url.pathname === '/api/status' && req.method === 'GET') {
-    return send(res, 200, { modelConfigured: Boolean(MODEL_API_KEY), model: MODEL_NAME, connected: Boolean(mcp), error: mcpError });
+    return send(res, 200, { authConfigured: supabaseConfigured(), modelConfigured: Boolean(MODEL_API_KEY), model: MODEL_NAME, connected: Boolean(mcp), error: mcpError });
   }
+  if (!checkOrigin(req)) return send(res, 403, { error: 'Origem da solicitação não autorizada.' });
+  const auth = await getAuthenticatedUser(req);
+  if (!auth) return send(res, 401, { error: 'Sua sessão terminou. Entre novamente para continuar.' });
   if (url.pathname === '/api/connect' && req.method === 'POST') {
     try {
       const tools = await getTools();
@@ -259,6 +401,7 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (url.pathname.startsWith('/api/auth/')) return handleAuth(req, res, url);
   if (url.pathname.startsWith('/api/')) return handleApi(req, res, url);
   const relative = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
   const file = normalize(join(PUBLIC, relative));
