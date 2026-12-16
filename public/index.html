@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10120f">
+  <title>RBLX AI — Roblox Studio</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="RBLX AI início">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16l4 8-12 16L4 12l4-8Zm2.2 4L8.4 12 16 22.4 23.6 12l-1.8-4H10.2Z" fill="currentColor"/><path d="m12 12 4-3 4 3-4 5-4-5Z" fill="currentColor" opacity=".5"/></svg></span>
+        <span>RBLX<span class="brand-dot"> AI</span></span>
+      </a>
+
+      <button class="new-chat" id="newChat"><span>＋</span> Nova conversa <kbd>⌘ K</kbd></button>
+
+      <div class="sidebar-label">SEU WORKSPACE</div>
+      <button class="project-card" id="connectButton">
+        <span class="project-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1.7 7.2 4.1v8.4L10 18.3l-7.2-4.1V5.8L10 1.7Zm0 2.2L4.8 6.8v6.4l5.2 2.9 5.2-2.9V6.8L10 3.9Z" fill="currentColor"/><path d="m10 7 3 1.7v3.5L10 14l-3-1.8V8.7L10 7Z" fill="currentColor" opacity=".55"/></svg></span>
+        <span class="project-copy"><strong>Roblox Studio</strong><small id="projectStatus">Desconectado</small></span>
+        <span class="status-dot" id="connectionDot"></span>
+      </button>
+
+      <div class="sidebar-label recent-label">RECENTES</div>
+      <div class="recent-item active"><span class="recent-glyph">◈</span><span>Nova experiência</span></div>
+
+      <div class="sidebar-bottom">
+        <div class="plan-card"><div class="plan-icon">✳</div><div><strong>Seu copiloto Luau</strong><p>Crie, teste e corrija<br>direto no Studio.</p></div></div>
+        <div class="profile"><div class="avatar">R</div><div class="profile-copy"><strong>Roblox Creator</strong><small>Plano local</small></div><button class="more-button" aria-label="Mais opções">···</button></div>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>Workspace</span><span class="crumb-sep">/</span><strong>Nova experiência</strong><span class="local-badge"><i></i> LOCAL</span></div>
+        <div class="top-actions"><button class="icon-button" id="helpButton" aria-label="Ajuda">?</button><button class="avatar tiny">R</button></div>
+      </header>
+
+      <section class="chat-layout">
+        <div class="welcome" id="welcome">
+          <div class="eyebrow"><span class="spark">✳</span> SEU PARCEIRO DE CRIAÇÃO</div>
+          <h1>Vamos criar algo<br><span>incrível no Roblox.</span></h1>
+          <p class="welcome-copy">Eu entendo seu projeto, escrevo Luau e testo suas ideias<br class="desktop-only"> junto com você no Studio.</p>
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Analise a estrutura do meu jogo e me diga por onde começar."><span class="suggestion-icon green">⌕</span><span><strong>Conhecer meu projeto</strong><small>Analise scripts e estrutura</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Quero criar um sistema de moedas com salvamento para meu jogo. Me explique a arquitetura e sugira o primeiro passo."><span class="suggestion-icon purple">◇</span><span><strong>Criar uma mecânica</strong><small>Da ideia ao código Luau</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Leia os erros recentes do Output do Studio e me ajude a corrigir o primeiro."><span class="suggestion-icon orange">⌁</span><span><strong>Corrigir um erro</strong><small>Entenda o Output do Studio</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Encontre os scripts do meu jogo que tenham possíveis problemas e explique o que encontrou."><span class="suggestion-icon blue">⌘</span><span><strong>Revisar scripts</strong><small>Encontre melhorias e bugs</small></span><span class="suggestion-arrow">↗</span></button>
+          </div>
+        </div>
+
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <div class="composer-wrap">
+          <form class="composer" id="chatForm">
+            <textarea id="messageInput" rows="1" placeholder="Descreva o que você quer criar..." aria-label="Sua mensagem"></textarea>
+            <div class="composer-footer"><div class="composer-tools"><span class="context-pill"><span>◈</span> Roblox Studio</span><span class="hint">A IA pode cometer erros. Revise antes de aplicar.</span></div><button class="send-button" id="sendButton" type="submit" aria-label="Enviar mensagem"><svg viewBox="0 0 20 20"><path d="M3 10h13M10 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+          </form>
+          <div class="footer-note">As mudanças no seu jogo sempre precisam da sua aprovação.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <dialog id="helpDialog" class="help-dialog"><button class="dialog-close" id="closeHelp" aria-label="Fechar">×</button><div class="dialog-kicker">COMEÇANDO</div><h2>Conecte seu Studio</h2><p>Abra o Roblox Studio, abra o painel Assistant e entre em <strong>Manage MCP Servers</strong>. Ative <strong>Enable Studio as MCP server</strong> e deixe um projeto aberto.</p><p>Depois clique em <strong>Roblox Studio</strong> na barra lateral. Para usar o chat, configure <code>MODEL_API_KEY</code> no arquivo <code>.env</code> do projeto.</p><button class="dialog-action" id="closeHelpAction">Entendi</button></dialog>
+  <script src="/app.js" defer></script>
+</body>
+</html>
