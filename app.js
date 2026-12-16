@@ -44,7 +44,7 @@ function addMessage(role, text, options = {}) {
   messagesEl.classList.add('visible');
   const row = document.createElement('article');
   row.className = `message ${role}`;
-  const avatar = role === 'user' ? 'R' : '✳';
+  const avatar = role === 'user' ? 'U' : 'AI';
   row.innerHTML = `<div class="message-avatar">${avatar}</div><div class="message-body">${renderMarkdown(text || '')}</div>`;
   messagesEl.append(row);
   if (options.pendingAction) addPendingCard(row.querySelector('.message-body'), options.pendingAction);
@@ -57,7 +57,7 @@ function addPendingCard(target, action) {
   sendButton.disabled = true;
   const card = document.createElement('div');
   card.className = 'pending-card';
-  card.innerHTML = `<div class="pending-top"><span>◇</span> APPROVAL REQUIRED</div><p>The AI wants to run <code>${escapeHtml(action.name)}</code> in your Studio. Review the arguments before continuing.</p><pre class="pending-code">${escapeHtml(JSON.stringify(action.arguments, null, 2))}</pre><div class="approve-row"><button class="cancel-button" data-cancel>Cancel</button><button class="approve-button" data-approve>Review and apply</button></div>`;
+  card.innerHTML = `<div class="pending-top">Approval required</div><p>The AI wants to run <code>${escapeHtml(action.name)}</code> in your Studio. Review the arguments before continuing.</p><pre class="pending-code">${escapeHtml(JSON.stringify(action.arguments, null, 2))}</pre><div class="approve-row"><button class="cancel-button" data-cancel>Cancel</button><button class="approve-button" data-approve>Review and apply</button></div>`;
   target.append(card);
   card.querySelector('[data-cancel]').addEventListener('click', () => {
     waitingApproval = false;
@@ -96,7 +96,7 @@ function addPendingCard(target, action) {
 function addTyping() {
   const row = document.createElement('article');
   row.className = 'message assistant typing-row';
-  row.innerHTML = '<div class="message-avatar">✳</div><div class="message-body"><span class="typing"><i></i><i></i><i></i></span></div>';
+  row.innerHTML = '<div class="message-avatar">AI</div><div class="message-body"><span class="typing"><i></i><i></i><i></i></span></div>';
   messagesEl.append(row);
   messagesEl.scrollTop = messagesEl.scrollHeight;
   return row;
@@ -153,19 +153,20 @@ function setAuthMode(mode) {
   authMode = mode;
   $('#authMessage').textContent = '';
   $('#authMessage').className = 'auth-message';
-  $('#authTitle').innerHTML = mode === 'signup' ? 'Create your account<br><span>and start building.</span>' : 'Log in to<br><span>build without limits.</span>';
-  $('#authSubmit').innerHTML = mode === 'signup' ? 'Create account <span>→</span>' : 'Log in <span>→</span>';
+  $('#authTitle').textContent = mode === 'signup' ? 'Create account' : 'Log in';
+  $('#authSubmit').textContent = mode === 'signup' ? 'Create account' : 'Log in';
   $('#authPassword').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
   $('#authSwitch').innerHTML = mode === 'signup'
     ? 'Already have an account? <button type="button" id="authToggle">Log in</button>'
-    : 'Don\'t have an account? <button type="button" id="authToggle">Sign up</button>';
+    : 'No account yet? <button type="button" id="authToggle">Create one</button>';
   $('#authToggle').addEventListener('click', () => setAuthMode(authMode === 'login' ? 'signup' : 'login'));
 }
 
 function revealSignedIn(user) {
   $('#authScreen').classList.add('hidden');
   $('#userEmail').textContent = user.email || '';
-  $('#profileEmail').textContent = user.email || 'Account connected';
+  $('#profileEmail').textContent = user.email || 'Signed in';
+  $('#avatar').textContent = (user.email || 'U').charAt(0).toUpperCase();
   refreshStatus();
 }
 
@@ -200,7 +201,7 @@ $('#authForm').addEventListener('submit', async event => {
   const button = $('#authSubmit');
   const message = $('#authMessage');
   button.disabled = true;
-  message.textContent = authMode === 'signup' ? 'Creating your account…' : 'Logging in…';
+  message.textContent = authMode === 'signup' ? 'Creating account…' : 'Logging in…';
   message.className = 'auth-message';
   try {
     const result = await post(authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login', { email, password });

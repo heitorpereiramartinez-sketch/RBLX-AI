@@ -3,92 +3,86 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10120f">
-  <title>RBLX AI — Roblox Studio</title>
-  <link rel="stylesheet" href="/styles.css">
+  <title>RBLX AI</title>
+  <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <section class="auth-screen" id="authScreen" aria-labelledby="authTitle">
-    <div class="auth-glow"></div>
     <div class="auth-card">
-      <a class="brand auth-brand" href="/" aria-label="RBLX AI home">
-        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16l4 8-12 16L4 12l4-8Zm2.2 4L8.4 12 16 22.4 23.6 12l-1.8-4H10.2Z" fill="currentColor"/><path d="m12 12 4-3 4 3-4 5-4-5Z" fill="currentColor" opacity=".5"/></svg></span>
-        <span>RBLX<span class="brand-dot"> AI</span></span>
-      </a>
-      <div class="auth-kicker"><i></i> YOUR ROBLOX COPILOT</div>
-      <h1 id="authTitle">Log in to<br><span>build without limits.</span></h1>
-      <p class="auth-subtitle">Luau, MCP tools and testing for your Roblox project.</p>
+      <div class="brand">RBLX AI</div>
+      <h1 id="authTitle">Log in</h1>
+      <p class="auth-subtitle">Sign in to connect your Roblox Studio project.</p>
       <form id="authForm" class="auth-form">
         <label for="authEmail">Email</label>
         <input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-        <label for="authPassword">Password <span>(at least 8 characters)</span></label>
-        <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="••••••••" required>
+        <label for="authPassword">Password</label>
+        <input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="8" placeholder="At least 8 characters" required>
         <div class="auth-message" id="authMessage" role="status"></div>
-        <button class="auth-submit" id="authSubmit" type="submit">Log in <span>→</span></button>
+        <button class="auth-submit" id="authSubmit" type="submit">Log in</button>
       </form>
-      <div class="auth-switch" id="authSwitch">Don't have an account? <button type="button" id="authToggle">Sign up</button></div>
-      <p class="auth-privacy">Your API key stays on the server and is never shown in the browser.</p>
+      <div class="auth-switch" id="authSwitch">No account yet? <button type="button" id="authToggle">Create one</button></div>
     </div>
-    <div class="auth-foot">RBLX AI <span>·</span> MADE FOR CREATORS</div>
   </section>
 
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="/" aria-label="RBLX AI home">
-        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h16l4 8-12 16L4 12l4-8Zm2.2 4L8.4 12 16 22.4 23.6 12l-1.8-4H10.2Z" fill="currentColor"/><path d="m12 12 4-3 4 3-4 5-4-5Z" fill="currentColor" opacity=".5"/></svg></span>
-        <span>RBLX<span class="brand-dot"> AI</span></span>
-      </a>
+      <div class="brand">RBLX AI</div>
 
-      <button class="new-chat" id="newChat"><span>＋</span> New chat <kbd>⌘ K</kbd></button>
+      <button class="new-chat" id="newChat">New chat</button>
 
-      <div class="sidebar-label">YOUR WORKSPACE</div>
+      <div class="sidebar-label">Studio</div>
       <button class="project-card" id="connectButton">
-        <span class="project-icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 1.7 7.2 4.1v8.4L10 18.3l-7.2-4.1V5.8L10 1.7Zm0 2.2L4.8 6.8v6.4l5.2 2.9 5.2-2.9V6.8L10 3.9Z" fill="currentColor"/><path d="m10 7 3 1.7v3.5L10 14l-3-1.8V8.7L10 7Z" fill="currentColor" opacity=".55"/></svg></span>
         <span class="project-copy"><strong>Roblox Studio</strong><small id="projectStatus">Disconnected</small></span>
         <span class="status-dot" id="connectionDot"></span>
       </button>
 
-      <div class="sidebar-label recent-label">RECENT</div>
-      <div class="recent-item active"><span class="recent-glyph">◈</span><span>New experience</span></div>
-
       <div class="sidebar-bottom">
-        <div class="plan-card"><div class="plan-icon">✳</div><div><strong>Your Luau copilot</strong><p>Build, test and fix<br>directly in Studio.</p></div></div>
-        <div class="profile"><div class="avatar">R</div><div class="profile-copy"><strong>RBLX AI</strong><small id="profileEmail">Account connected</small></div></div>
+        <div class="profile"><div class="avatar" id="avatar">U</div><div class="profile-copy"><small id="profileEmail">Signed in</small></div></div>
       </div>
     </aside>
 
     <main class="main-panel">
       <header class="topbar">
-        <div class="breadcrumbs"><span>Workspace</span><span class="crumb-sep">/</span><strong>New experience</strong><span class="local-badge"><i></i> LOCAL</span></div>
-        <div class="top-actions"><button class="icon-button" id="helpButton" aria-label="Help">?</button><span class="user-email" id="userEmail"></span><button class="logout-button" id="logoutButton">Log out</button></div>
+        <div class="breadcrumbs"><strong>New chat</strong></div>
+        <div class="top-actions">
+          <button class="text-button" id="helpButton">Help</button>
+          <span class="user-email" id="userEmail"></span>
+          <button class="text-button" id="logoutButton">Log out</button>
+        </div>
       </header>
 
       <section class="chat-layout">
         <div class="welcome" id="welcome">
-          <div class="eyebrow"><span class="spark">✳</span> YOUR CREATION PARTNER</div>
-          <h1>Let's build something<br><span>amazing on Roblox.</span></h1>
-          <p class="welcome-copy">I understand your project, write Luau and test your ideas<br class="desktop-only"> with you inside Studio.</p>
+          <h1>How can I help with your game?</h1>
+          <p class="welcome-copy">Ask about your scripts, errors in the Output, or a new feature. Changes to your project always need your approval.</p>
           <div class="suggestions">
-            <button class="suggestion" data-prompt="Analyze my game's structure and tell me where to start."><span class="suggestion-icon green">⌕</span><span><strong>Understand my project</strong><small>Analyze scripts and structure</small></span><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion" data-prompt="I want to create a coin system with saving for my game. Explain the architecture and suggest the first step."><span class="suggestion-icon purple">◇</span><span><strong>Create a mechanic</strong><small>From idea to Luau code</small></span><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion" data-prompt="Read the recent errors from the Studio Output and help me fix the first one."><span class="suggestion-icon orange">⌁</span><span><strong>Fix an error</strong><small>Understand the Studio Output</small></span><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion" data-prompt="Find scripts in my game that may have problems and explain what you found."><span class="suggestion-icon blue">⌘</span><span><strong>Review scripts</strong><small>Find improvements and bugs</small></span><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion" data-prompt="Analyze my game's structure and tell me where to start.">Analyze my project</button>
+            <button class="suggestion" data-prompt="I want to create a coin system with saving for my game. Explain the architecture and suggest the first step.">Plan a coin system</button>
+            <button class="suggestion" data-prompt="Read the recent errors from the Studio Output and help me fix the first one.">Fix an error</button>
+            <button class="suggestion" data-prompt="Find scripts in my game that may have problems and explain what you found.">Review scripts</button>
           </div>
         </div>
 
         <div class="messages" id="messages" aria-live="polite"></div>
         <div class="composer-wrap">
           <form class="composer" id="chatForm">
-            <textarea id="messageInput" rows="1" placeholder="Describe what you want to build..." aria-label="Your message"></textarea>
-            <div class="composer-footer"><div class="composer-tools"><span class="context-pill"><span>◈</span> Roblox Studio</span><span class="hint">AI can make mistakes. Review before applying.</span></div><button class="send-button" id="sendButton" type="submit" aria-label="Send message"><svg viewBox="0 0 20 20"><path d="M3 10h13M10 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+            <textarea id="messageInput" rows="1" placeholder="Message RBLX AI" aria-label="Your message"></textarea>
+            <div class="composer-footer">
+              <span class="hint">AI can make mistakes. Review changes before applying them.</span>
+              <button class="send-button" id="sendButton" type="submit">Send</button>
+            </div>
           </form>
-          <div class="footer-note">Changes to your game always require your approval.</div>
         </div>
       </section>
     </main>
   </div>
   <div class="toast" id="toast" role="status"></div>
-  <dialog id="helpDialog" class="help-dialog"><button class="dialog-close" id="closeHelp" aria-label="Close">×</button><div class="dialog-kicker">GETTING STARTED</div><h2>Connect your Studio</h2><p>Open Roblox Studio, open the Assistant panel and go to <strong>Manage MCP Servers</strong>. Enable <strong>Enable Studio as MCP server</strong> and keep a project open.</p><p>Login requires <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>; the chat also requires <code>MODEL_API_KEY</code> in the local <code>.env</code> file.</p><button class="dialog-action" id="closeHelpAction">Got it</button></dialog>
+  <dialog id="helpDialog" class="help-dialog">
+    <h2>Connect Roblox Studio</h2>
+    <p>Open Roblox Studio, open the Assistant panel and choose <strong>Manage MCP Servers</strong>. Turn on <strong>Enable Studio as MCP server</strong> and keep a project open.</p>
+    <p>Login requires <code>SUPABASE_URL</code> and <code>SUPABASE_ANON_KEY</code>. Chat also requires <code>MODEL_API_KEY</code>, both set in the local <code>.env</code> file.</p>
+    <button class="dialog-action" id="closeHelpAction">Close</button>
+  </dialog>
   <script src="/app.js" defer></script>
 </body>
 </html>
